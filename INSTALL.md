@@ -20,7 +20,10 @@ cd pagepilot
 ### 步骤 2：跑安装脚本
 
 ```bash
+# Windows
 powershell -ExecutionPolicy Bypass -File install.ps1
+# macOS / Linux
+./install.sh
 ```
 
 脚本做四件事（幂等，可重复跑）：
@@ -81,8 +84,14 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 ### macOS / Linux
 
 ```bash
+# 1. 安装脚本
+./install.sh
+
+# 2. 启动桥
 ./start-bridge.sh
-# 扩展加载同上（chrome://extensions）
+
+# 3. 加载扩展
+#    chrome://extensions -> 开发者模式 -> 加载已解压的扩展程序 -> 选 extension 目录
 ```
 
 ### 可选：纯插件模式（不跑桥）
@@ -97,6 +106,15 @@ node sdk/node/agent-server.mjs
 ```
 
 ---
+
+## 两个安装脚本
+
+| 脚本 | 平台 | 内容 |
+|---|---|---|
+| `install.ps1` | Windows | Node 检查、生成配置、装 skill、可选原生宿主、连通自检 |
+| `install.sh` | macOS / Linux | 同上（`--skip-skill` / `--with-native-host` / `--no-check`） |
+
+两者都幂等，可重复执行。
 
 ## 依赖
 

@@ -26,14 +26,18 @@ docs/          接入指南、调用参考、自检清单、发布说明
 ## 快速开始
 
 ```bash
-# 1. 启动桥（首次运行会自动生成 config/settings.json）
+# 1. 一键安装（检查 Node、生成配置、装 skill、连通自检）
+./install.ps1               # Windows
+./install.sh                # macOS / Linux
+
+# 2. 启动桥（首次运行会自动生成 config/settings.json）
 ./start-bridge.bat          # Windows
 ./start-bridge.sh           # macOS / Linux
 
-# 2. 浏览器加载扩展
+# 3. 浏览器加载扩展
 #    Chrome/Edge → chrome://extensions → 开发者模式 → 加载已解压的扩展程序 → 选择 extension/
 
-# 3. 确认连通
+# 4. 确认连通
 #    点扩展图标，弹窗应显示「桥已连接」
 ```
 

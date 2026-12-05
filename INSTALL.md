@@ -137,6 +137,15 @@ pagepilot/
   config/           settings.json（首次运行生成，不入库）
 ```
 
+### 原生宿主启动器
+
+| 文件 | 平台 | 作用 |
+|---|---|---|
+| `native-host/host.bat` | Windows | 用 `%~dp0` 定位目录后调用 node |
+| `native-host/host.sh` | macOS / Linux | 同上，`exec node pagepilot-host.js`，日志走 stderr |
+
+`--with-native-host` 会按平台自动写入浏览器的 `NativeMessagingHosts` 目录（Chrome / Chromium / Edge 各自一份），并校验清单可解析、`path` 存在。
+
 ## 卸载
 
 ```powershell

@@ -101,17 +101,66 @@ fi
 # ---------- 4. native host ----------
 step '4/4' 'native messaging host'
 if [ "$WITH_NATIVE" -eq 1 ]; then
-  HOST_DIR="$HOME/.config/google-chrome/NativeMessagingHosts"
   MANIFEST="$ROOT/native-host/com.pagepilot.host.json"
-  if [ -f "$MANIFEST" ]; then
-    mkdir -p "$HOST_DIR"
-    # 把模板里的占位路径替换成本机绝对路径
-    sed "s|__HOST_BAT_ABSOLUTE_PATH__|$ROOT/native-host/host.sh|" "$MANIFEST" > "$HOST_DIR/com.pagepilot.host.json"
-    chmod +x "$ROOT/native-host/host.sh" 2>/dev/null || true
-    ok "registered to $HOST_DIR"
-    warn '原生宿主模板中的 path 指向 .bat 占位，请在 macOS/Linux 上确认 host.sh 存在'
+  LAUNCHER="$ROOT/native-host/host.sh"
+
+  if [ ! -f "$MANIFEST" ]; then
+    bad 'native-host/com.pagepilot.host.json 不存在'
+  elif [ ! -f "$LAUNCHER" ]; then
+    bad "找不到启动器: $LAUNCHER"
   else
-    warn 'native-host/com.pagepilot.host.json 不存在'
+    chmod +x "$LAUNCHER" 2>/dev/null || true
+
+    # 按平台列出浏览器的 NativeMessagingHosts 目录；只注册已安装的浏览器
+    case "${OSTYPE:-}" in
+      darwin*) IS_MAC=1 ;;
+      *) IS_MAC=0 ;;
+    esac
+    if [ "$IS_MAC" -eq 1 ]; then
+      BASES=(
+        "$HOME/Library/Application Support/Google/Chrome"
+        "$HOME/Library/Application Support/Chromium"
+        "$HOME/Library/Application Support/Microsoft Edge"
+      )
+    else
+      BASES=(
+        "$HOME/.config/google-chrome"
+        "$HOME/.config/chromium"
+        "$HOME/.config/microsoft-edge"
+      )
+    fi
+
+    REGISTERED=0
+    for BASE in "${BASES[@]}"; do
+      [ -d "$BASE" ] || continue
+      TARGET="$BASE/NativeMessagingHosts"
+      mkdir -p "$TARGET"
+      sed "s|__HOST_BAT_ABSOLUTE_PATH__|$LAUNCHER|" "$MANIFEST" > "$TARGET/com.pagepilot.host.json"
+      # 校验生成的清单是合法 JSON 且 path 存在
+      # 在 Git Bash 等环境下 POSIX 路径 Node 读不了，用 cygpath 转一次（真机 macOS/Linux 无此问题）
+      JF="$TARGET/com.pagepilot.host.json"
+      JF_CHECK="$JF"
+      command -v cygpath >/dev/null 2>&1 && JF_CHECK="$(cygpath -w "$JF")"
+      if node -e "
+        const fs=require('fs');
+        const m=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));
+        const p=process.platform==='win32' && process.argv[2] ? process.argv[2] : m.path;
+        if(!fs.existsSync(p)) { console.error('path 不存在: '+p); process.exit(1); }
+        if(!Array.isArray(m.allowed_origins)||!m.allowed_origins.length){console.error('allowed_origins 为空');process.exit(1);}
+      " "$JF_CHECK" "$(command -v cygpath >/dev/null 2>&1 && cygpath -w "$LAUNCHER" || echo '')" 2>&1 | head -2; then
+        ok "registered: $TARGET"
+        REGISTERED=$((REGISTERED + 1))
+      else
+        bad "清单校验失败: $TARGET"
+      fi
+    done
+
+    if [ "$REGISTERED" -eq 0 ]; then
+      warn '未发现 Chrome/Chromium/Edge 的配置目录，未注册任何宿主'
+      warn '手动注册示例（Chrome）：'
+      warn "  mkdir -p ~/.config/google-chrome/NativeMessagingHosts"
+      warn "  sed 's|__HOST_BAT_ABSOLUTE_PATH__|$LAUNCHER|' $MANIFEST > ~/.config/google-chrome/NativeMessagingHosts/com.pagepilot.host.json"
+    fi
   fi
 else
   warn 'skipped (加 --with-native-host 启用 WS/原生传输)'

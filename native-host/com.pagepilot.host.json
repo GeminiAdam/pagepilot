@@ -1,0 +1,10 @@
+{
+  "_comment": "模板文件：install-host.ps1 会用绝对路径重写本文件后再注册。Chrome 要求 path 为绝对路径。",
+  "name": "com.pagepilot.host",
+  "description": "PagePilot 原生消息宿主：为浏览器扩展提供本地 WebSocket 入口，供 agent / 脚本调用",
+  "path": "__HOST_BAT_ABSOLUTE_PATH__",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://eocgcngjmophgbapmcicadngnlmehijf/"
+  ]
+}

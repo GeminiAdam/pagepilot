@@ -1,0 +1,30 @@
+# ---- 凭据与身份：绝不入库 ----
+keygen/
+*.pem
+*.crx
+config/settings.json
+config/active-port.json
+config/last-result.json
+
+# ---- 构建产物 ----
+dist/
+node_modules/
+
+# ---- 运行时与本地环境 ----
+*.log
+logs/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+
+# ---- 私有采集脚本（站点特定逻辑，不入库）----
+scripts/private/
+
+# ---- 本地环境 ----
+.env
+*.bak
+*.tmp
+
+# ---- 内部开发笔记（含设计取舍与私钥路径说明，仅本地保留）----
+MEMORY.md

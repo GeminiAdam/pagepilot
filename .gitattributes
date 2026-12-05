@@ -1,0 +1,10 @@
+# 兜底在前，特殊规则在后（gitattributes 后者优先）
+* text=auto eol=lf
+
+# Windows 脚本必须 CRLF
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+
+# shell 脚本必须 LF
+*.sh text eol=lf

@@ -1,0 +1,10 @@
+{
+  "_note": "配置模板。复制为 config/settings.json 后使用；所有路径均为相对项目根的相对路径。token 为桥与扩展共用的本机回环口令，两端必须一致。",
+  "port": 47891,
+  "token": "pp-bd13a47d861029cca9a9f3c2",
+  "rulesPath": "extension/configs/rules.json",
+  "scriptsDir": "scripts",
+  "hotPath": "config/hot-strategies.json",
+  "bridgeVersion": "1.0.0",
+  "resultOut": "config/last-result.json"
+}

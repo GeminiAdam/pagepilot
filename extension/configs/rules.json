@@ -1,0 +1,23 @@
+{
+  "demo-page-snapshot": {
+    "name": "页面快照（通用）",
+    "site": "demo",
+    "url_prefix": "",
+    "strategy": "snapshot",
+    "params": { "maxText": 2000 }
+  },
+  "active-rows-tr": {
+    "name": "当前页表格行采集(tr)",
+    "site": "demo",
+    "url_prefix": "",
+    "strategy": "rows",
+    "params": { "selector": "tr", "max": 15 }
+  },
+  "active-rows-table": {
+    "name": "当前页表格行采集(table tbody tr)",
+    "site": "demo",
+    "url_prefix": "",
+    "strategy": "rows",
+    "params": { "selector": "table tbody tr", "max": 15 }
+  }
+}

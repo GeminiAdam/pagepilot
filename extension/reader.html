@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>PagePilot 文件阅读器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", Consolas, sans-serif; background: #f5f6fa; color: #333; font-size: 14px; }
+  .top { background: #1f2d3d; color: #fff; padding: 8px 16px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 10; flex-wrap: wrap; }
+  .top .t { font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .top .sp { flex: 1; }
+  .btn { background: #4a7dff; color: #fff; border: none; border-radius: 4px; padding: 6px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .btn.sec { background: #fff; color: #4a7dff; border: 1px solid #4a7dff; }
+  .btn.g { background: #455a64; }
+  .btn:hover { opacity: .9; }
+  .pathrow { display: flex; gap: 6px; align-items: center; flex: 1 1 420px; min-width: 280px; }
+  .pathrow input { flex: 1; padding: 6px 8px; border: 1px solid #4a5b6e; border-radius: 4px; background: #fff; font-size: 12px; font-family: Consolas, monospace; color: #333; }
+  /* 开关 */
+  .switch { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; font-size: 12px; color: #cdd7e6; }
+  .switch .knob { width: 32px; height: 17px; border-radius: 10px; background: #5a6b7d; position: relative; transition: .2s; flex: 0 0 auto; }
+  .switch .knob::after { content: ''; position: absolute; left: 2px; top: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; transition: .2s; }
+  .switch.on .knob { background: #4a7dff; }
+  .switch.on .knob::after { left: 17px; }
+  /* 标签栏 */
+  .tabbar { display: flex; gap: 4px; padding: 6px 12px; background: #e9edf5; border-bottom: 1px solid #dfe3ee; overflow-x: auto; align-items: center; position: sticky; top: 0; z-index: 9; }
+  .ftab { display: flex; align-items: center; gap: 6px; padding: 4px 10px; background: #fff; border: 1px solid #d5dbea; border-radius: 4px; cursor: pointer; font-size: 12px; color: #455; white-space: nowrap; max-width: 240px; }
+  .ftab .nm { overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+  .ftab.on { background: #4a7dff; color: #fff; border-color: #4a7dff; }
+  .ftab .x { color: #98a; font-weight: 700; padding: 0 2px; border-radius: 3px; flex: 0 0 auto; }
+  .ftab .x:hover { background: rgba(0,0,0,.15); color: #c62828; }
+  .ftab.on .x { color: #fff; }
+  .ftab.drag-over { border-color: #4a7dff; border-style: dashed; box-shadow: 0 0 0 2px rgba(74,125,255,.25); }
+  .ftab[draggable="true"] { cursor: grab; }
+  .ftab[draggable="true"]:active { cursor: grabbing; }
+  .tabbar .hint { font-size: 11px; color: #99a; }
+  .drop { border: 2px dashed #b9c4dd; border-radius: 8px; margin: 24px auto; padding: 44px 20px; text-align: center; color: #8893a8; font-size: 14px; max-width: 700px; cursor: pointer; background: #fff; }
+  .drop.on { border-color: #4a7dff; background: #eef4ff; color: #4a7dff; }
+  .drop small { display: block; margin-top: 6px; font-size: 11px; color: #aab; }
+  .wrap { padding: 14px 18px; max-width: 1000px; margin: 0 auto; }
+  /* 每个标签页内容 */
+  .pane { display: none; }
+  .pane.on { display: block; }
+  .pmeta { font-size: 12px; color: #555; margin-bottom: 6px; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+  .pmeta b { color: #0b5394; font-weight: 600; }
+  .pbar { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .pbar .btn { padding: 4px 10px; font-size: 12px; }
+  .pout { background: #fff; border: 1px solid #dfe3ee; border-radius: 6px; padding: 16px 20px; line-height: 1.7; word-break: break-word; min-height: 40vh; }
+  .pout.plain { padding: 12px 14px; }
+  /* Markdown（内容包在 .pout 内 .md 容器） */
+  .pout .md h1 { font-size: 1.5em; border-bottom: 1px solid #e3e7f0; padding-bottom: 6px; margin: 18px 0 10px; }
+  .pout .md h2 { font-size: 1.3em; border-bottom: 1px solid #eef1f7; padding-bottom: 4px; margin: 16px 0 8px; }
+  .pout .md h3 { font-size: 1.15em; margin: 14px 0 6px; }
+  .pout .md h4 { font-size: 1.05em; margin: 12px 0 4px; }
+  .pout .md p { margin: 8px 0; }
+  .pout .md ul, .pout .md ol { margin: 6px 0 6px 24px; }
+  .pout .md li { margin: 3px 0; }
+  .pout .md blockquote { border-left: 4px solid #4a7dff; background: #f2f5fd; padding: 6px 12px; margin: 10px 0; color: #445; }
+  .pout .md code { background: #eef1f6; border-radius: 3px; padding: 1px 5px; font-family: Consolas, monospace; font-size: 90%; color: #c7254e; }
+  .pout .md pre { background: #1f2d3d; color: #d6e2f0; border-radius: 6px; padding: 12px 14px; overflow: auto; margin: 10px 0; line-height: 1.55; }
+  .pout .md pre code { background: none; color: inherit; padding: 0; font-size: 13px; }
+  .pout .md table { border-collapse: collapse; margin: 10px 0; width: 100%; display: table; }
+  .pout .md th, .pout .md td { border: 1px solid #dde3ee; padding: 5px 10px; text-align: left; }
+  .pout .md th { background: #f0f3fa; }
+  .pout .md tr:nth-child(even) { background: #fafbfe; }
+  .pout .md hr { border: none; border-top: 1px solid #dfe3ee; margin: 14px 0; }
+  .pout .md a { color: #4a7dff; }
+  .pout code .k { color: #7c3aed; font-weight: 600; }
+  .pout code .s { color: #188038; }
+  .pout code .c { color: #6a737d; font-style: italic; }
+  .pout code .n { color: #b06000; }
+  .pout code .fn { color: #0b5394; }
+  .pout .jk { color: #0b5394; } .pout .js { color: #188038; } .pout .jn { color: #b06000; } .pout .jb { color: #a71d5d; font-weight: 600; } .pout .jp { color: #999; }
+  .pout pre.json { background: #fafbfe; border: 1px solid #e3e7f0; border-radius: 6px; padding: 12px; overflow: auto; }
+  .footer { text-align: center; color: #aab; font-size: 11px; padding: 10px; }
+  /* 左侧目录导航（md 文档） */
+  .doclayout { display: flex; gap: 14px; align-items: flex-start; }
+  .toc { flex: 0 0 200px; position: sticky; top: 100px; max-height: calc(100vh - 150px); overflow: auto; background: #fff; border: 1px solid #dfe3ee; border-radius: 6px; padding: 10px; font-size: 12px; }
+  .toc .toc-t { font-weight: 700; color: #333; margin-bottom: 8px; font-size: 13px; }
+  .toc-it { padding: 3px 6px; border-radius: 4px; cursor: pointer; color: #555; line-height: 1.5; word-break: break-all; }
+  .toc-it:hover { background: #eef4ff; color: #4a7dff; }
+  .toc-it.lv1 { font-weight: 700; color: #333; }
+  .docmain { flex: 1; min-width: 0; }
+  .pout .md h1, .pout .md h2, .pout .md h3, .pout .md h4, .pout .md h5, .pout .md h6 { scroll-margin-top: 130px; }
+  /* 预览弹层 */
+  .mask { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 200; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .mask.on { display: flex; }
+  .pv { background: #fff; border-radius: 8px; width: 960px; max-width: 100%; max-height: 94vh; display: flex; flex-direction: column; overflow: hidden; }
+  .pv-hd { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #dfe3ee; flex-wrap: wrap; }
+  .pv-hd .t { font-weight: 700; }
+  .pv-hd .sp { flex: 1; }
+  .tab { padding: 4px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; background: #eef2f9; color: #455; user-select: none; }
+  .tab.on { background: #4a7dff; color: #fff; }
+  .pv-bd { overflow: auto; padding: 14px; flex: 1; background: #f5f6fa; }
+  .pv-bd iframe { width: 100%; height: 82vh; border: 1px solid #dfe3ee; background: #fff; }
+  .pv-img { text-align: center; }
+  .pv-img img { max-width: 100%; box-shadow: 0 2px 12px rgba(0,0,0,.15); border-radius: 4px; }
+</style>
+<link rel="stylesheet" href="vendor/github.min.css">
+</head>
+<body>
+<div class="top" id="topbar">
+  <span class="t">📖 PagePilot 阅读器</span>
+  <button class="btn" id="btnFile">打开文件…</button>
+  <div class="pathrow">
+    <input id="path" placeholder="本地路径：C:\docs\readme.md　或　file:///C:/docs/readme.md（回车读取）">
+    <button class="btn sec" id="btnPath">按路径读取</button>
+  </div>
+  <span class="sp"></span>
+  <button class="btn sec" id="btnZip" style="display:none;">📦 批量导出</button>
+  <label class="switch on" id="swTabs" title="新打开文件默认新增标签，不覆盖现有文件">
+    <span class="knob"></span><span>多标签</span>
+  </label>
+  <button class="btn g" id="btnClose">关闭</button>
+</div>
+
+<div class="tabbar" id="tabbar" style="display:none;"></div>
+
+<div class="wrap">
+  <div class="drop" id="drop">
+    <div style="font-size:16px;">点击选择文件，或将文件拖到此处</div>
+    <small>支持 Markdown / JSON / JS / Python / Java / Go / SQL / YAML 等文本文件渲染阅读</small>
+  </div>
+  <div class="doclayout">
+    <aside class="toc" id="toc" style="display:none;"></aside>
+    <div class="docmain" id="panes"></div>
+  </div>
+  <div class="footer">本地渲染 · 文件内容不离开本机</div>
+</div>
+<input type="file" id="file" style="display:none;" multiple>
+
+<!-- 预览弹层 -->
+<div class="mask" id="mask">
+  <div class="pv">
+    <div class="pv-hd">
+      <span class="t">预览 / 导出</span>
+      <span class="tab on" id="tabHtml">HTML 预览</span>
+      <span class="tab" id="tabPoster">海报预览</span>
+      <span class="sp"></span>
+      <button class="btn sec" id="pvDownload" style="display:none;">下载当前预览</button>
+      <button class="btn g" id="pvClose">关闭</button>
+    </div>
+    <div class="pv-bd" id="pvBody"></div>
+  </div>
+</div>
+
+<!-- 批量导出类型选择弹层 -->
+<div class="mask" id="zipMask">
+  <div class="pv" style="width:440px;">
+    <div class="pv-hd"><span class="t">批量导出格式</span><span class="sp"></span></div>
+    <div class="pv-bd" style="display:flex;gap:10px;padding:20px;">
+      <button class="btn" id="zipOptHtml" style="flex:1;padding:14px 8px;">HTML 合集<br><small style="opacity:.8;">每个文件一个 .html</small></button>
+      <button class="btn" id="zipOptPoster" style="flex:1;padding:14px 8px;">海报图合集<br><small style="opacity:.8;">每个文件一张 .png</small></button>
+      <button class="btn g" id="zipOptCancel" style="padding:14px 8px;">取消</button>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/marked.min.js"></script>
+<script src="vendor/highlight.min.js"></script>
+<script src="vendor/html2canvas.min.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="clipboard.js"></script>
+<script src="reader.js"></script>
+</body>
+</html>

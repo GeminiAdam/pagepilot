@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>PagePilot · 手动逆向工作台</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", Consolas, sans-serif; background: #f5f6fa; color: #333; font-size: 13px; }
+  .top { background: #1f2d3d; color: #fff; padding: 10px 16px; display: flex; gap: 14px; align-items: center; position: sticky; top: 0; z-index: 10; }
+  .top .t { font-weight: 700; font-size: 15px; }
+  .top .sub { opacity: .7; font-size: 12px; }
+  .top .sp { flex: 1; }
+  .conn { font-size: 12px; padding: 3px 10px; border-radius: 10px; }
+  .conn.on { background: #3d7d4e; } .conn.off { background: #a23a3a; }
+  html, body { height: 100%; }
+  body { overflow: hidden; }
+  .wrap { display: flex; gap: 10px; padding: 10px; height: calc(100vh - 48px); min-height: 0; }
+  .side { width: 200px; flex: 0 0 auto; background: #fff; border-radius: 6px; padding: 8px; overflow-y: auto; }
+  .side .item { padding: 8px 10px; border-radius: 4px; cursor: pointer; margin-bottom: 2px; white-space: nowrap; }
+  .side .icon { margin-right: 6px; font-size: 15px; }
+  .side .item:hover { background: #eef1f8; }
+  .side .item.act { background: #4a7dff; color: #fff; }
+  .side .grp { font-size: 11px; color: #999; padding: 8px 6px 4px; }
+  .main { flex: 1; background: #fff; border-radius: 6px; padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; }
+  /* 侧边栏 / 窄窗口适配：导航收窄为纯图标列，hover(title) 显示全名 */
+  @media (max-width: 700px) {
+    .side { width: 44px; padding: 6px 3px; }
+    .side .item { text-align: center; padding: 8px 0; }
+    .side .txt { display: none; }
+    .side .icon { margin-right: 0; font-size: 18px; }
+    .side .grp { display: none; }
+    .main { padding: 10px; }
+    .bar { gap: 5px; }
+    .hint { display: none; }
+  }
+  @media (max-width: 480px) {
+    .top .sub { display: none; }
+  }
+  .panel { display: none; flex-direction: column; min-height: 0; flex: 0 0 auto; }
+  .panel.act { display: flex; }
+  .bar { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; }
+  .bar label { color: #666; }
+  input, select, button { padding: 5px 8px; border: 1px solid #cbd2e0; border-radius: 4px; font-size: 12px; background: #fff; }
+  input[type=text] { width: 260px; }
+  button { cursor: pointer; background: #4a7dff; color: #fff; border: none; }
+  button.sec { background: #fff; color: #4a7dff; border: 1px solid #4a7dff; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .out { flex: 0 1 auto; border: 1px solid #dfe3ee; border-radius: 4px; background: #fafbfe; overflow: auto; padding: 8px; font-family: Consolas, monospace; font-size: 12px; white-space: pre-wrap; word-break: break-all; }
+  /* 输出框：内容多时内部滚动，不强制撑高留白 */
+  .panel > .out { min-height: 60px; max-height: calc(100vh - 240px); }
+  /* 抓包详情：纯文档流（不做绝对/flex 定位），dt-body 超高时自身滚动、内容短则收缩 —— 杜绝越界与悬空白 */
+  #sniff-detail.dt-wrap { display: block; padding: 0; white-space: normal; border-radius: 4px; }
+  #sniff-detail.dt-wrap .dt-reqbar { border-radius: 3px 3px 0 0; }
+  #sniff-detail.dt-wrap .dt-tabs { border-radius: 0; }
+  #sniff-detail.dt-wrap > .dt-body { max-height: 42vh; overflow: auto; padding: 6px 8px 10px; border-top: 1px solid #eef2f9; }
+  #sniff-detail.dt-wrap .dt-pane { white-space: pre-wrap; }
+  #sniff-detail.dt-wrap .dt-pane.on { padding-top: 2px; }
+  #sniff-detail.dt-wrap .dt-pane .jbar { margin: 0 0 4px; }
+  #sniff-detail.dt-wrap .dt-pane .jtree { margin: 0; }
+  .out.err { color: #c62828; }
+  /* JSON 语法高亮（showJSON 渲染用） */
+  .out .jk { color: #0b5394; }        /* key */
+  .out .js { color: #188038; }        /* string */
+  .out .jn { color: #b06000; }        /* number */
+  .out .jb { color: #a71d5d; font-weight:600; } /* bool/null */
+  .out .jp { color: #999; }           /* 标点 */
+  /* JSON 树：缩进 + 折叠展开 */
+  .jbar { font-size: 11px; margin-bottom: 4px; color: #4a7dff; }
+  .jbar a { cursor: pointer; margin-right: 10px; text-decoration: none; }
+  .jbar a:hover { text-decoration: underline; }
+  .jtree { line-height: 1.5; }
+  .jnode { margin-left: 0; }
+  .jbody { margin-left: 16px; border-left: 1px solid #e3e7f0; padding-left: 10px; }
+  .jtoggle { display: inline-block; width: 14px; cursor: pointer; color: #888; user-select: none; }
+  .jtoggle::before { content: '▾'; }
+  .jnode.collapsed > .jnode-hd .jtoggle::before { content: '▸'; }
+  .jnode.collapsed > .jbody { display: none; }
+  .jnode-hd { cursor: default; }
+  .jnode-hd:hover { background: #f0f4ff; }
+  /* 折叠摘要：默认隐藏，节点折叠时在头部内联显示 */
+  .jpreview { display: none; color: #999; }
+  .jnode.collapsed > .jnode-hd .jpreview { display: inline; }
+  /* 选择器着色（tag / #id / .class / 伪类 / 分隔符） */
+  .out .st { color: #7a3e9d; }        /* selector tag */
+  .out .si { color: #d93025; }        /* selector #id */
+  .out .sc { color: #1a73e8; }        /* selector .class */
+  .out .sp { color: #b06000; }        /* selector 伪类 :nth-child() 等 */
+  .out .so { color: #999; }           /* selector > 与空白 */
+  .out .jx { color: #00897b; }        /* xpath 整串（青绿色，区别于 css） */
+  /* 拾取结果行：标签 + 值 + 复制按钮 */
+  .pk-row { display: flex; align-items: center; gap: 8px; margin: 2px 0; flex-wrap: wrap; }
+  .pk-lbl { color: #0b5394; font-weight: 600; flex: 0 0 auto; min-width: 44px; }
+  .pk-val { flex: 1 1 auto; word-break: break-all; min-width: 120px; }
+  .pk-copy { flex: 0 0 auto; font-size: 11px; padding: 1px 8px; border: 1px solid #4a7dff; background: #fff; color: #4a7dff; border-radius: 3px; cursor: pointer; }
+  .pk-copy:hover { background: #eef4ff; }
+  .pk-copy.done { color: #2e7d32; border-color: #2e7d32; }
+  .row2 { display: flex; gap: 8px; }
+  .log { font-size: 11px; color: #888; margin-top: 6px; max-height: 60px; overflow-y: auto; }
+  h3 { font-size: 13px; margin-bottom: 8px; color: #1f2d3d; }
+  .hint { font-size: 11px; color: #aaa; margin-left: 6px; }
+  table.req { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.req th, table.req td { border: 1px solid #e3e7f0; padding: 4px 6px; text-align: left; }
+  table.req th { background: #f0f3fa; }
+  table.req tr.sel { background: #e8f0ff; }
+  table.req tr.sniff-row { cursor: pointer; }
+  table.req tr.sniff-row:hover { background: #f5f8ff; }
+  /* ---- DevTools 风格请求详情（Tab 布局） ---- */
+  .dt-reqbar { display: flex; gap: 8px; align-items: center; padding: 6px 8px; background: #1f2d3d; color: #fff; border-radius: 4px 4px 0 0; font: 12px Consolas,monospace; word-break: break-all; flex-wrap: wrap; }
+  .dt-method { font-weight: 700; padding: 1px 6px; border-radius: 3px; }
+  .dt-method.GET { background: #2e7d32; } .dt-method.POST { background: #1565c0; }
+  .dt-method.PUT { background: #e65100; } .dt-method.DELETE { background: #c62828; }
+  .dt-method.other { background: #6a1b9a; }
+  .dt-status { margin-left: auto; }
+  .dt-status.ok { color: #66bb6a; } .dt-status.bad { color: #ef5350; }
+  .dt-url { color: #b0bec5; flex: 1 1 100%; }
+  .dt-tabs { display: flex; gap: 2px; background: #eef2f9; border-bottom: 1px solid #dfe3ee; padding: 2px 4px 0; }
+  .dt-tab { padding: 5px 10px; font-size: 12px; cursor: pointer; color: #455a64; border-radius: 4px 4px 0 0; user-select: none; white-space: nowrap; }
+  .dt-tab:hover { background: #dfe7f5; }
+  .dt-tab.on { background: #fff; color: #4a7dff; font-weight: 600; border: 1px solid #dfe3ee; border-bottom-color: #fff; margin-bottom: -1px; }
+  .dt-body { padding: 6px 8px; font: 11px/1.6 Consolas,monospace; }
+  .dt-pane { display: none; }
+  .dt-pane.on { display: block; }
+  .dt-kv { display: grid; grid-template-columns: minmax(100px, 30%) 1fr; gap: 1px 10px; }
+  .dt-sec-title { font-size: 11px; font-weight: 600; color: #37474f; margin: 8px 0 4px; padding: 3px 6px; background: #eef2f9; border-radius: 3px; }
+  .form-v { cursor: pointer; }
+  .form-v:hover { background: #e3edff; border-radius: 2px; }
+  .dt-kv .k { color: #0b5394; word-break: break-all; }
+  .dt-kv .v { color: #333; word-break: break-all; }
+  .dt-kv > div { padding: 1px 4px; border-radius: 2px; }
+  .dt-kv > div:nth-child(4n+1), .dt-kv > div:nth-child(4n+2) { background: #f4f7fd; }
+  .dt-empty { color: #999; font-size: 11px; padding: 6px 0; }
+</style>
+</head>
+<body>
+<div class="top">
+  <span class="t">PagePilot 逆向工作台</span>
+  <span class="sub">页面侦察 · 抓包 · 重放 · 签名 · 存储 · 代码生成</span>
+  <span class="sp"></span>
+  <span class="conn off" id="conn">桥未连接</span>
+</div>
+
+<div class="wrap">
+  <div class="side" id="side"></div>
+  <div class="main">
+    <div class="panel act" id="panel-elem"><h3>① 元素拾取器</h3>
+      <div class="bar">
+        <button id="elem-pick">进入拾取模式（点选页面元素）</button>
+        <button class="sec" id="elem-cancel">退出</button>
+        <span class="hint">拾取后自动生成 CSS / XPath 路径</span>
+      </div>
+      <div class="out" id="elem-out">点「进入拾取模式」后在目标页面点选一个元素。</div>
+    </div>
+
+    <div class="panel" id="panel-sniff"><h3>② 请求抓包台</h3>
+      <div class="bar">
+        <input type="text" id="sniff-filter" placeholder="URL 过滤关键字（空=全部）">
+        <label>模式</label>
+        <select id="sniff-mode">
+          <option value="manual">手动（开始/停止）</option>
+          <option value="timer">定时（秒）</option>
+        </select>
+        <select id="sniff-dur" style="display:none;"><option>8</option><option>15</option><option>25</option><option>40</option></select>
+        <label style="display:none;" id="sniff-reload-lbl">刷新</label>
+        <select id="sniff-reload" style="display:none;"><option value="false">否</option><option value="true">是</option></select>
+        <button id="sniff-start">开始抓包</button>
+        <button class="sec" id="sniff-stop" style="display:none;">停止抓包</button>
+        <button class="sec" id="sniff-clear">清空</button>
+      </div>
+      <div id="sniff-list-wrap" style="flex:0 0 auto; overflow:auto; min-height:60px; max-height:38vh;"></div>
+      <div id="sniff-status" style="font-size:11px;color:#888;margin:2px 0;min-height:14px;"></div>
+      <div class="out" id="sniff-detail" style="min-height:60px;">点选上方请求查看详情</div>
+    </div>
+
+    <div class="panel" id="panel-replay"><h3>③ 请求重放与编辑</h3>
+      <div class="row2" style="margin-bottom:8px;">
+        <input type="text" id="replay-url" placeholder="URL（含 ?v=..&api=..）" style="flex:3;">
+        <select id="replay-method" style="flex:0 0 80px;"><option>POST</option><option>GET</option><option>PUT</option></select>
+        <button id="replay-send">发送</button>
+      </div>
+      <div style="margin-bottom:8px;">
+        <label style="font-size:11px;color:#888;">请求体 JSON（api_call 直调，自动现场签名）</label>
+        <textarea id="replay-body" style="height:110px; width:100%; font-family:Consolas; font-size:12px; border:1px solid #cbd2e0; border-radius:4px; padding:6px;">{}</textarea>
+      </div>
+      <div class="bar" style="margin-top:8px;"><span class="hint">从抓包详情可复制 URL/请求体到此处。</span></div>
+      <div class="out" id="replay-out"></div>
+    </div>
+
+    <div class="panel" id="panel-sign"><h3>④ 签名调用台</h3>
+      <div class="bar">
+        <input type="text" id="sign-api" placeholder="api 名，如 dsm.order.bff.OrderSplitService.commitOrderSplit" style="flex:2;">
+        <input type="text" id="sign-appid" value="COCX0HBWR4BA7RDVDBIQ" placeholder="appId" style="flex:1;">
+      </div>
+      <div style="margin-bottom:8px;">
+        <label style="font-size:11px;color:#888;">请求体 JSON（与待发请求完全一致）</label>
+        <textarea id="sign-body" style="height:110px; width:100%; font-family:Consolas; font-size:12px; border:1px solid #cbd2e0; border-radius:4px; padding:6px;">{}</textarea>
+      </div>
+      <div class="bar" style="margin-top:8px;"><button id="sign-go">生成签名</button></div>
+      <div class="out" id="sign-out"></div>
+    </div>
+
+    <div class="panel" id="panel-store"><h3>⑤ 存储查看器</h3>
+      <div class="bar">
+        <label>标签页</label><select id="store-tab" style="min-width:300px;"></select>
+        <button class="sec" id="store-refresh">刷新列表</button>
+        <button id="store-load">读取存储</button>
+      </div>
+      <div class="out" id="store-out">选择标签页后点「读取存储」。</div>
+    </div>
+
+    <div class="panel" id="panel-probe"><h3>⑥ DOM / JS 探针</h3>
+      <div class="bar">
+        <input type="text" id="probe-expr" placeholder="JS 表达式，如 Object.keys(window).filter(k=>/sign/i.test(k))" style="flex:1;">
+        <button id="probe-run">在当前页执行</button>
+      </div>
+      <div class="out" id="probe-out">在当前活动标签页 MAIN world 执行表达式并返回结果（用于探查框架/对象/签名器）。</div>
+    </div>
+
+    <div class="panel" id="panel-gen"><h3>⑦ 生成采集脚本模板</h3>
+      <div class="bar">
+        <label>语言</label>
+        <select id="gen-lang"><option value="py">Python</option><option value="node">Node.js</option><option value="curl">curl / bash</option><option value="go">Go</option><option value="java">Java</option></select>
+        <label>动作</label>
+        <select id="gen-act">
+          <option value="collect">页面采集 collect</option>
+          <option value="api_call">API 直调 api_call</option>
+          <option value="sniff">抓包 sniff</option>
+          <option value="sign">签名 sign</option>
+        </select>
+        <button id="gen-go">生成代码</button>
+      </div>
+      <div class="out" id="gen-out">按所选语言生成直接可跑的桥调用代码（含 token 占位）。</div>
+    </div>
+
+    <div class="panel" id="panel-scan"><h3>⑧ 敏感信息扫描</h3>
+      <div class="bar">
+        <button id="scan-page">扫描当前页</button>
+        <span class="hint">查找页面内 token / apiKey / secret / password / 私钥特征串</span>
+      </div>
+      <div class="out" id="scan-out">扫描结果（仅显示发现项，不做上传）。</div>
+    </div>
+  </div>
+</div>
+
+<script src="clipboard.js"></script>
+<script src="reverse.js"></script>
+</body>
+</html>

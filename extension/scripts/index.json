@@ -1,0 +1,17 @@
+{
+  "_note": "纯插件模式下的运行时下发脚本索引。新增脚本：把 .js 放到本目录并在 scripts 数组里登记 name 与 desc；调用时 collector_collect 传 params.script=<name>，扩展会自动读取 scripts/<name>.js 并改写为 run_script（world 默认 MAIN）。",
+  "scripts": [
+    {
+      "name": "page-meta",
+      "desc": "当前页元信息：title / url / 正文长度（最小示例）"
+    },
+    {
+      "name": "table-rows",
+      "desc": "按候选 selector 取表格行，返回行文本数组；参数 rowSelector"
+    },
+    {
+      "name": "pagination-dump",
+      "desc": "导出分页容器结构（页码项/下一页按钮），用于编写翻页步骤"
+    }
+  ]
+}

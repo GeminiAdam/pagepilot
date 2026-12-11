@@ -42,7 +42,7 @@
     const d = document.createElement('div');
     d.className = 'item' + (key === 'elem' ? ' act' : '');
     d.title = label; // hover 显示全名
-    d.innerHTML = '<span class="icon">' + icon + '</span><span class="txt">' + label + '</span>';
+    d.innerHTML = '<span class="icon">' + esc(icon) + '</span><span class="txt">' + esc(label) + '</span>';
     d.dataset.key = key;
     d.addEventListener('click', () => {
       document.querySelectorAll('.side .item').forEach((x) => x.classList.remove('act'));
@@ -150,7 +150,14 @@
 
   // ---------- HTML 转义 ----------
   function esc(s) {
-    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    // 必须同时转义引号：esc() 的结果会用于 title="…" 这类属性值，
+    // URL / 请求头里出现 " 时否则可直接闭合属性注入事件。
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, '&#39;');
   }
 
   // ---------- JSON 树：可折叠/展开的交互式渲染 ----------
@@ -674,7 +681,8 @@
     if (!entries.length) { wrap.innerHTML = '<div class="out">无请求（请确认勾选刷新或在目标页操作产生 XHR/Fetch）</div>'; return; }
     let h = '<table class="req"><tr><th>#</th><th>方法</th><th>URL</th><th>状态</th></tr>';
     entries.forEach((e, i) => {
-      h += '<tr data-i="' + i + '" class="sniff-row"><td>' + (i + 1) + '</td><td>' + (e.method || '') + '</td><td>' + (e.url || '').slice(0, 90) + '</td><td>' + (e.status || '-') + '</td></tr>';
+      // method / url / status 全部来自网络事件（页面可控），必须转义后再拼接
+      h += '<tr data-i="' + i + '" class="sniff-row"><td>' + (i + 1) + '</td><td>' + esc(e.method || '') + '</td><td>' + esc((e.url || '').slice(0, 90)) + '</td><td>' + esc(e.status || '-') + '</td></tr>';
     });
     h += '</table>';
     wrap.innerHTML = h;
@@ -733,8 +741,8 @@
 
     const h = [];
     // 顶栏
-    h.push('<div class="dt-reqbar"><span class="dt-method ' + mCls + '">' + method + '</span>'
-      + '<span class="dt-status ' + (status >= 200 && status < 400 ? 'ok' : 'bad') + '">' + status + '</span>'
+    h.push('<div class="dt-reqbar"><span class="dt-method ' + mCls + '">' + esc(method) + '</span>'
+      + '<span class="dt-status ' + (status >= 200 && status < 400 ? 'ok' : 'bad') + '">' + esc(status) + '</span>'
       + '<span class="dt-url" title="' + esc(url) + '">' + esc(url) + '</span></div>');
     // Tab 标签（默认激活响应体 p3）
     h.push('<div class="dt-tabs">'
@@ -762,8 +770,8 @@
     h.push('<div class="dt-pane" data-pane="p0">'
       + '<div class="dt-sec-title">General</div><div class="dt-kv">'
       + '<div class="k">Request URL</div><div class="v">' + esc(url) + '</div>'
-      + '<div class="k">Method</div><div class="v">' + method + '</div>'
-      + '<div class="k">Status</div><div class="v">' + status + '</div>'
+      + '<div class="k">Method</div><div class="v">' + esc(method) + '</div>'
+      + '<div class="k">Status</div><div class="v">' + esc(status) + '</div>'
       + '<div class="k">Type</div><div class="v">' + esc(type) + '</div>'
       + '<div class="k">MIME</div><div class="v">' + esc(mime) + '</div>'
       + '</div>'
@@ -883,7 +891,7 @@
     const prev = sel.value;
     sel.innerHTML = tabs.filter((t) => /^https?:/.test(t.url || '')).map((t) =>
       '<option value="' + t.id + '" data-url="' + encodeURIComponent(t.url || '') + '">' +
-      (t.title || '').slice(0, 24) + ' — ' + (t.url || '').slice(0, 55) + '</option>').join('');
+      esc((t.title || '').slice(0, 24)) + ' — ' + esc((t.url || '').slice(0, 55)) + '</option>').join('');
     // 尽量保留上次选择
     if (prev && Array.from(sel.options).some((o) => o.value === prev)) sel.value = prev;
     return sel;

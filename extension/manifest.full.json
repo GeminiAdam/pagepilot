@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "PagePilot",
   "description": "页面采集与逆向助手（完整版）：配置驱动页面采集 + API 抓包分析 + 签名调用 + 登录态导出 + 逆向工作台 + 热策略。可被 AI agent / 脚本调用。",
-  "version": "0.4.46",
+  "version": "0.4.47",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3232jiJqMJMRmfZ1upl4N+UBQSP8IUip6yKY/3V131iNNzYb+GF/4SR7yA4xogLXt970RUNhm9rgjcQUfMBlYaJPJw5le0JNrvWT7eeDw0T4QdqnBCkOpeJCf+Km+Ok1yFT3cQw9guf+0qtYTnyzbavn2P1Ib1QZf9m5gIQgf6gq4ljMBvy9GhmCTHKBrapVFhEdvLRjzLaL+qPfdUHIxJKnVjsKVB0b87GUhx/cik/aYA+Zej3qPHEZmGXZohOCGeLZ44tvTyD9ebzm7rAcNwqC5PqJveZAlv0U6l2X/33aJu1IfYezHmqHNSia7ovaZvrBW4StlzoSLjjQ7lhnFwIDAQAB",
   "minimum_chrome_version": "120",
   "permissions": [

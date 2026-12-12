@@ -6,5 +6,13 @@
   "scriptsDir": "scripts",
   "hotPath": "config/hot-strategies.json",
   "bridgeVersion": "1.0.0",
-  "resultOut": "config/last-result.json"
+  "resultOut": "config/last-result.json",
+  "_llm_note": "LLM 转发配置。keyEnv 是环境变量名，真实 Key 从这里读，绝不写进本文件。留空则 /api/llm 返回 503（NO_KEY）。",
+  "llm": {
+    "endpoint": "https://api.openai.com/v1/chat/completions",
+    "model": "gpt-4o-mini",
+    "keyEnv": "PP_LLM_KEY",
+    "timeoutMs": 45000,
+    "maxTokens": 1200
+  }
 }

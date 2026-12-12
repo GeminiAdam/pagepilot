@@ -954,6 +954,51 @@ function startHttp(settings, store) {
       const task = store.poll(inst, ext);
       return send(200, task ? { task, bridgeVersion: settings.bridgeVersion } : { task: null, bridgeVersion: settings.bridgeVersion });
     }
+    if (u.pathname === '/api/llm' && req.method === 'POST') {
+      // LLM 转发：Key 只在 Node 侧（环境变量），浏览器与规则文件都不持有它。
+      // 支持的 mode：
+      //   rule  —— 自然语言 + 页面结构摘要 → 采集规则（结构化校验后才返回）
+      //   raw   —— 透传 messages（调试/自定义场景）
+      collectBody(req, res, 256 * 1024, async (body) => {
+        let payload = {};
+        try { payload = JSON.parse(body || '{}'); } catch (e) { return send(400, { error: '请求体不是合法 JSON' }); }
+        const llm = require('./llm.js');
+        const client = llm.createLlm(settings);
+        const mode = String(payload.mode || 'rule');
+        try {
+          if (mode === 'rule') {
+            const ctx = payload.context || {};
+            const out = await client.complete({
+              messages: llm.buildRuleMessages(ctx),
+              json: true,
+              temperature: 0.1,
+            });
+            const check = llm.validateRuleShape(out.json);
+            if (!check.ok) {
+              return send(422, { ok: false, error: '模型输出未通过结构校验', details: check.errors, raw: out.json });
+            }
+            return send(200, { ok: true, rule: out.json, warnings: check.warnings || [], model: out.model, usage: out.usage });
+          }
+          if (mode === 'raw') {
+            if (!Array.isArray(payload.messages) || !payload.messages.length) {
+              return send(400, { error: 'raw 模式需要非空 messages 数组' });
+            }
+            const out = await client.complete({
+              messages: payload.messages,
+              json: !!payload.json,
+              temperature: payload.temperature,
+            });
+            return send(200, { ok: true, json: out.json, text: out.text, model: out.model, usage: out.usage });
+          }
+          return send(400, { error: '未知 mode: ' + mode + '（可选 rule|raw）' });
+        } catch (e) {
+          const code = (e && e.code) || 'LLM_ERROR';
+          // 只回错误码与说明，不回传 Authorization / Key
+          return send(code === 'NO_KEY' ? 503 : 502, { ok: false, code, error: String((e && e.message) || e) });
+        }
+      });
+      return;
+    }
     if (u.pathname === '/api/collect' && req.method === 'POST') {
       // 通用同步采集端点（供外部脚本/自动化工具一行调用）：rule_id 或 url+strategy+params → 阻塞等待结果
       collectBody(req, res, 2 * 1024 * 1024, async (body) => {

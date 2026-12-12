@@ -129,6 +129,17 @@
   .dt-kv > div { padding: 1px 4px; border-radius: 2px; }
   .dt-kv > div:nth-child(4n+1), .dt-kv > div:nth-child(4n+2) { background: #f4f7fd; }
   .dt-empty { color: #999; font-size: 11px; padding: 6px 0; }
+  /* AI 面板 */
+  .ai-input{width:100%;min-height:58px;margin:6px 0;padding:6px;font:inherit;border:1px solid #d9dde3;border-radius:6px;resize:vertical;background:transparent;color:inherit}
+  #ai-log{max-height:380px;overflow:auto}
+  .ai-msg{margin:6px 0;padding:6px 8px;border-radius:6px;background:rgba(0,0,0,.035)}
+  .ai-msg.ai-user{background:rgba(61,111,224,.09)}
+  .ai-role{font-size:11px;opacity:.6;margin-bottom:2px}
+  .ai-text{white-space:pre-wrap;word-break:break-word}
+  .ai-step{font-size:11px;opacity:.8;margin:3px 0 3px 8px}
+  .ai-tool{font-weight:600;margin-right:6px}
+  .ai-step.ok .ai-tool{color:#1d7a45}
+  .ai-step.bad .ai-tool{color:#c0392b}
 </style>
 </head>
 <body>
@@ -238,10 +249,24 @@
       </div>
       <div class="out" id="scan-out">扫描结果（仅显示发现项，不做上传）。</div>
     </div>
+    <div class="panel" id="panel-ai"><h3>⑨ AI 助手</h3>
+      <div class="bar">
+        <button id="ai-send">发送</button>
+        <button id="ai-clear">清空</button>
+        <button id="ai-open-cfg">模型设置</button>
+        <span class="hint">Ctrl+Enter 发送；点击/填写/发请求前会先确认</span>
+      </div>
+      <textarea id="ai-input" class="ai-input" placeholder="例如：把这个表格的订单号、金额、状态取出来"></textarea>
+      <div class="out" id="ai-log"></div>
+    </div>
   </div>
 </div>
 
 <script src="clipboard.js"></script>
 <script src="reverse.js"></script>
+<script src="llm-config.js"></script>
+<script src="llm-client.js"></script>
+<script src="ai-agent.js"></script>
+<script src="ai-panel.js"></script>
 </body>
 </html>

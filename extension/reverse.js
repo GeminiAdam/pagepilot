@@ -35,6 +35,7 @@
     ['probe', 'DOM/JS探针', '🔍'],
     ['gen', '代码生成', '💻'],
     ['scan', '敏感扫描', '🕵️'],
+    ['ai', 'AI 助手', '🤖'],
   ];
   const side = $('side');
   console.log('[reverse] PagePilot reverse.js build 20260905-fix1 加载于 ' + location.href);

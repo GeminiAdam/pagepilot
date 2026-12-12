@@ -186,6 +186,29 @@
       </div>
     </div>
 
+    <!-- AI 模型（随扩展走，Key 只存本机） -->
+    <div class="sec">
+      <div class="r"><span class="k">AI 模型</span><span class="v" id="aiState">未配置</span></div>
+      <div class="grid2">
+        <button class="btn-ghost" id="aiToggle">配置模型</button>
+        <button class="btn-ghost" id="aiTest">测试连通</button>
+      </div>
+      <div id="aiCfgWrap" style="display:none;margin-top:6px;">
+        <input class="mini" id="aiEndpoint" placeholder="https://api.openai.com/v1/chat/completions">
+        <input class="mini" id="aiModel" placeholder="gpt-4o-mini">
+        <input class="mini" id="aiKey" type="password" placeholder="API Key（只存本机，不回显）">
+        <select class="mini" id="aiKeyMode">
+          <option value="session">仅本次会话（内存，关闭浏览器即失）</option>
+          <option value="local">保存到本机（落盘，明文）</option>
+        </select>
+        <div class="grid2">
+          <button class="btn-primary" id="aiSave">保存</button>
+          <button class="btn-ghost" id="aiClearKey">清除 Key</button>
+        </div>
+        <div class="tip" id="aiMsg"></div>
+      </div>
+    </div>
+
     <!-- 设置（两版都显示：桥配置、传输方式、调度参数都在设置页） -->
     <div class="sec">
       <button class="btn-ghost" id="openOptions" style="width:100%;">设置（桥地址 / 传输方式 / 调度）</button>
@@ -193,6 +216,7 @@
     </div>
   </div>
   <script src="clipboard.js"></script>
+<script src="llm-config.js"></script>
 <script src="popup.js"></script>
 </body>
 </html>

@@ -204,3 +204,62 @@
     });
   }
 })();
+
+// ---------- AI 模型设置 ----------
+(function () {
+  const $ = (id) => document.getElementById(id);
+  if (!$("aiToggle") || !window.PPLLMConfig) return;
+
+  function setMsg(t, bad) {
+    const n = $("aiMsg");
+    if (!n) return;
+    n.textContent = t || "";
+    n.style.color = bad ? "var(--danger)" : "var(--text-3)";
+  }
+
+  async function refresh() {
+    const c = await PPLLMConfig.getConfig();
+    const st = $("aiState");
+    if (st) st.textContent = c.hasKey ? ("已配置 " + c.model + (c.keyTail || "")) : "未配置";
+    if ($("aiEndpoint")) $("aiEndpoint").value = c.endpoint;
+    if ($("aiModel")) $("aiModel").value = c.model;
+    if ($("aiKeyMode")) $("aiKeyMode").value = c.keyMode;
+  }
+
+  $("aiToggle").addEventListener("click", () => {
+    const w = $("aiCfgWrap");
+    w.style.display = w.style.display === "none" ? "block" : "none";
+    if (w.style.display === "block") refresh();
+  });
+
+  $("aiSave").addEventListener("click", async () => {
+    try {
+      await PPLLMConfig.setConfig({
+        endpoint: $("aiEndpoint").value.trim() || PPLLMConfig.DEFAULTS.endpoint,
+        model: $("aiModel").value.trim() || PPLLMConfig.DEFAULTS.model,
+        keyMode: $("aiKeyMode").value,
+      });
+      const k = ($("aiKey").value || "").trim();
+      if (k) await PPLLMConfig.setKey(k, $("aiKeyMode").value);
+      $("aiKey").value = "";
+      await refresh();
+      setMsg("已保存。", false);
+    } catch (e) {
+      setMsg("保存失败：" + ((e && e.message) || e), true);
+    }
+  });
+
+  $("aiClearKey").addEventListener("click", async () => {
+    await PPLLMConfig.clearKey();
+    await refresh();
+    setMsg("已清除本机保存的 Key。", false);
+  });
+
+  $("aiTest").addEventListener("click", async () => {
+    setMsg("测试中…", false);
+    const r = await PPLLMConfig.test();
+    setMsg(r.ok ? ("连通正常，" + r.ms + "ms · " + r.model) : ("失败：" + r.error), !r.ok);
+  });
+
+  refresh();
+})();
